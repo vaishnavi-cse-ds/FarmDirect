@@ -1,11 +1,13 @@
-import { Check, ChevronRight } from 'lucide-react';
+import { Check, ChevronRight, LogIn } from 'lucide-react';
 import { TRANSLATIONS } from '../data/translations';
-import type { Language, OrderRecord, OrderStatus } from '../types/farmdirect';
+import type { Language, OrderRecord, OrderStatus, UserProfile } from '../types/farmdirect';
 
 interface OrdersViewProps {
   lang: Language;
   orders: OrderRecord[];
-  onAdvanceOrderStatus: (orderId: string) => void;
+  userProfile: UserProfile | null;
+  onGoToLogin: () => void;
+  onAdvanceOrderStatus: (orderId: string) => Promise<void>;
   onBrowseMarket: () => void;
 }
 
@@ -14,10 +16,33 @@ const STATUS_SEQUENCE: OrderStatus[] = ['placed', 'packed', 'transit', 'delivere
 export function OrdersView({
   lang,
   orders,
+  userProfile,
+  onGoToLogin,
   onAdvanceOrderStatus,
   onBrowseMarket,
 }: OrdersViewProps) {
   const t = TRANSLATIONS[lang];
+
+  if (!userProfile) {
+    return (
+      <div className="max-w-xl mx-auto rounded-3xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-8 text-center space-y-4">
+        <h1 className="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface">
+          {t.signInRequiredTitle}
+        </h1>
+        <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {t.signInRequiredOrderDesc}
+        </p>
+        <button
+          type="button"
+          onClick={onGoToLogin}
+          className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+        >
+          <LogIn className="w-4 h-4" aria-hidden="true" />
+          <span>{t.signInNow}</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -116,7 +141,10 @@ export function OrdersView({
                 {/* Itemized Receipt Lines */}
                 <div className="divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/40 text-sm">
                   {order.items.map((item, index) => (
-                    <div key={`${item.produceId}-${index}`} className="py-2.5 flex items-center justify-between gap-4">
+                    <div
+                      key={`${item.produceId}-${index}`}
+                      className="py-2.5 flex items-center justify-between gap-4"
+                    >
                       <div>
                         <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
                           {item.name[lang]}
@@ -127,7 +155,9 @@ export function OrdersView({
                       </div>
                       <div className="font-mono tabular-nums text-xs md:text-sm whitespace-nowrap">
                         {item.quantityKg} kg × ₹{item.pricePerKg} ={' '}
-                        <span className="font-semibold">₹{item.lineTotal.toLocaleString('en-IN')}</span>
+                        <span className="font-semibold">
+                          ₹{item.lineTotal.toLocaleString('en-IN')}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -137,7 +167,7 @@ export function OrdersView({
                   <div className="pt-1 flex justify-end">
                     <button
                       type="button"
-                      onClick={() => onAdvanceOrderStatus(order.id)}
+                      onClick={() => void onAdvanceOrderStatus(order.id)}
                       className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors cursor-pointer"
                     >
                       <span>{t.advanceStatus}</span>

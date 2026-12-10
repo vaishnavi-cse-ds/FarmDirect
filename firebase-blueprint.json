@@ -1,0 +1,300 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated FarmDirect user account profile with role and regional details.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["buyer", "farmer"]
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "district": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "village": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "preferredLang": {
+          "type": "string",
+          "enum": ["en", "te"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "preferredLang", "createdAt", "updatedAt"]
+    },
+    "ProduceLot": {
+      "title": "ProduceLot",
+      "description": "Direct farm-gate produce listing published by an authenticated farmer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nameEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "nameTe": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "varietyEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "varietyTe": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["vegetables", "fruits", "grains", "spices"]
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["Grade A", "Organic", "Export Quality"]
+        },
+        "pricePerKg": {
+          "type": "number"
+        },
+        "mandiRetailPricePerKg": {
+          "type": "number"
+        },
+        "minOrderKg": {
+          "type": "number"
+        },
+        "availableKg": {
+          "type": "number"
+        },
+        "farmerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "village": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "nameEn",
+        "nameTe",
+        "varietyEn",
+        "varietyTe",
+        "category",
+        "grade",
+        "pricePerKg",
+        "mandiRetailPricePerKg",
+        "minOrderKg",
+        "availableKg",
+        "farmerName",
+        "district",
+        "village",
+        "description",
+        "imageUrl",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Direct buyer purchase order with fulfillment status and bounded line items.",
+      "type": "object",
+      "properties": {
+        "buyerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "buyerPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 24
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["upi", "cod"]
+        },
+        "fulfillmentMode": {
+          "type": "string",
+          "enum": ["delivery", "hub"]
+        },
+        "items": {
+          "type": "array"
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "logisticsFee": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["placed", "packed", "transit", "delivered"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "buyerId",
+        "orderCode",
+        "buyerName",
+        "buyerPhone",
+        "deliveryAddress",
+        "paymentMethod",
+        "fulfillmentMode",
+        "items",
+        "subtotal",
+        "logisticsFee",
+        "total",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PriceAlert": {
+      "title": "PriceAlert",
+      "description": "User-configured target Mandi quintal price alert.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mandiRateId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetPriceQuintal": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "mandiRateId", "targetPriceQuintal", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile isolated to the authenticated owner."
+    },
+    "/produceLots/{lotId}": {
+      "schema": { "$ref": "#/entities/ProduceLot" },
+      "description": "Active farm-gate produce listings created by farmers."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Buyer purchase orders scoped strictly to the buyerId owner."
+    },
+    "/priceAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PriceAlert" },
+      "description": "Mandi price target alerts scoped strictly to userId."
+    }
+  }
+}

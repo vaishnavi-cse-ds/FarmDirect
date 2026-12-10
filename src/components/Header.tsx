@@ -1,4 +1,4 @@
-import { BarChart3, ClipboardList, ShoppingBasket, Sprout, Store } from 'lucide-react';
+import { BarChart3, ClipboardList, LogIn, ShoppingBasket, Sprout, Store, UserCheck } from 'lucide-react';
 import { TRANSLATIONS } from '../data/translations';
 import type { ActiveTab, Language } from '../types/farmdirect';
 
@@ -8,6 +8,7 @@ interface HeaderProps {
   onSelectTab: (tab: ActiveTab) => void;
   cartCount: number;
   onOpenCart: () => void;
+  isSignedIn: boolean;
 }
 
 export function Header({
@@ -16,6 +17,7 @@ export function Header({
   onSelectTab,
   cartCount,
   onOpenCart,
+  isSignedIn,
 }: HeaderProps) {
   const t = TRANSLATIONS[lang];
 
@@ -24,6 +26,11 @@ export function Header({
     { id: 'mandi', label: t.navMandi, icon: BarChart3 },
     { id: 'sell', label: t.navSell, icon: Sprout },
     { id: 'orders', label: t.navOrders, icon: ClipboardList },
+    {
+      id: 'account',
+      label: isSignedIn ? t.navAccount : t.navLogin,
+      icon: isSignedIn ? UserCheck : LogIn,
+    },
   ];
 
   return (
@@ -47,10 +54,10 @@ export function Header({
             </span>
           </button>
 
-          {/* Zone 2: 4 concise single-line nav links (Desktop) */}
+          {/* Zone 2: 5 concise single-line nav links (Desktop) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium"
+            className="hidden md:flex items-center gap-6 lg:gap-7 text-sm font-medium"
           >
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
@@ -89,12 +96,12 @@ export function Header({
         </div>
       </header>
 
-      {/* Mobile Fixed Bottom Thumb-Zone Navigation (<= 15% viewport height) */}
+      {/* Mobile Fixed Bottom Thumb-Zone Navigation (5 items, <= 15% viewport height) */}
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80"
       >
-        <div className="grid grid-cols-4 h-full max-w-md mx-auto">
+        <div className="grid grid-cols-5 h-full max-w-md mx-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -110,7 +117,7 @@ export function Header({
                 }`}
               >
                 <Icon className="w-5 h-5" strokeWidth={isActive ? 2.4 : 1.8} aria-hidden="true" />
-                <span className="text-[11px] leading-tight truncate max-w-full whitespace-nowrap">
+                <span className="text-[10px] leading-tight truncate max-w-full whitespace-nowrap">
                   {item.label}
                 </span>
               </button>

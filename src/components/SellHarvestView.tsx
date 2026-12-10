@@ -1,15 +1,24 @@
-import { CheckCircle2, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { CheckCircle2, LogIn, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { TRANSLATIONS } from '../data/translations';
-import type { Language, MandiRate, ProduceCategory, ProduceItem, QualityGrade } from '../types/farmdirect';
+import type {
+  Language,
+  MandiRate,
+  ProduceCategory,
+  ProduceItem,
+  QualityGrade,
+  UserProfile,
+} from '../types/farmdirect';
 import { ProduceImage } from './ProduceImage';
 
 interface SellHarvestViewProps {
   lang: Language;
   mandiRates: MandiRate[];
   userListings: ProduceItem[];
-  onCreateListing: (item: ProduceItem) => void;
-  onRemoveListing: (id: string) => void;
+  userProfile: UserProfile | null;
+  onGoToLogin: () => void;
+  onCreateListing: (item: ProduceItem) => Promise<void>;
+  onRemoveListing: (id: string) => Promise<void>;
 }
 
 const CATEGORY_DEFAULT_IMAGE: Record<ProduceCategory, string> = {
@@ -23,6 +32,8 @@ export function SellHarvestView({
   lang,
   mandiRates,
   userListings,
+  userProfile,
+  onGoToLogin,
   onCreateListing,
   onRemoveListing,
 }: SellHarvestViewProps) {
@@ -36,65 +47,102 @@ export function SellHarvestView({
   const [pricePerKg, setPricePerKg] = useState('32');
   const [availableKg, setAvailableKg] = useState('250');
   const [minOrderKg, setMinOrderKg] = useState('10');
-  const [farmerName, setFarmerName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [district, setDistrict] = useState('');
-  const [village, setVillage] = useState('');
+  const [farmerName, setFarmerName] = useState(userProfile?.displayName || '');
+  const [phone, setPhone] = useState(userProfile?.phone || '');
+  const [district, setDistrict] = useState(userProfile?.district || '');
+  const [village, setVillage] = useState(userProfile?.village || '');
   const [description, setDescription] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [publishedBanner, setPublishedBanner] = useState(false);
+
+  useEffect(() => {
+    if (userProfile) {
+      setFarmerName((prev) => prev || userProfile.displayName || '');
+      setPhone((prev) => prev || userProfile.phone || '');
+      setDistrict((prev) => prev || userProfile.district || '');
+      setVillage((prev) => prev || userProfile.village || '');
+    }
+  }, [userProfile]);
 
   const benchmarkRate = mandiRates.find((r) => r.category === category);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  if (!userProfile) {
+    return (
+      <div className="max-w-xl mx-auto rounded-3xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-8 text-center space-y-4">
+        <h1 className="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface">
+          {t.signInRequiredTitle}
+        </h1>
+        <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {t.signInRequiredSellDesc}
+        </p>
+        <button
+          type="button"
+          onClick={onGoToLogin}
+          className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+        >
+          <LogIn className="w-4 h-4" aria-hidden="true" />
+          <span>{t.signInNow}</span>
+        </button>
+      </div>
+    );
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const numericPrice = Math.max(1, Number(pricePerKg) || 25);
-    const numericStock = Math.max(1, Number(availableKg) || 100);
-    const numericMin = Math.max(1, Math.min(numericStock, Number(minOrderKg) || 5));
+    setSubmitting(true);
+    try {
+      const numericPrice = Math.max(1, Number(pricePerKg) || 25);
+      const numericStock = Math.max(1, Number(availableKg) || 100);
+      const numericMin = Math.max(1, Math.min(numericStock, Number(minOrderKg) || 5));
 
-    const newLot: ProduceItem = {
-      id: `user-lot-${Date.now()}`,
-      name: {
-        en: cropNameEn.trim(),
-        te: cropNameTe.trim() || cropNameEn.trim(),
-      },
-      variety: {
-        en: variety.trim() || 'Farm Fresh Lot',
-        te: variety.trim() || 'తాజా పంట',
-      },
-      category,
-      pricePerKg: numericPrice,
-      mandiRetailPricePerKg: Math.round(numericPrice * 1.28),
-      unitLabel: { en: 'kg', te: 'కిలో' },
-      minOrderKg: numericMin,
-      availableKg: numericStock,
-      farmerName: {
-        en: farmerName.trim(),
-        te: farmerName.trim(),
-      },
-      farmerPhone: phone.trim() || '+91 90000 00000',
-      district: { en: district.trim() || 'Guntur', te: district.trim() || 'గుంటూరు' },
-      village: { en: village.trim() || 'Local Farm', te: village.trim() || 'గ్రామ పొలం' },
-      harvestedLabel: { en: 'Listed Today', te: 'ఈ రోజు నమోదైనది' },
-      grade,
-      description: {
-        en:
-          description.trim() ||
-          'Direct farm-gate harvest lot ready for regional dispatch or hub collection.',
-        te:
-          description.trim() ||
-          'నేరుగా పొలం నుండి రవాణా లేదా మండి హబ్ పికప్‌కు సిద్ధంగా ఉన్న పంట.',
-      },
-      imageUrl: CATEGORY_DEFAULT_IMAGE[category],
-      isUserListing: true,
-    };
+      const newLot: ProduceItem = {
+        id: `lot_${Date.now()}`,
+        ownerId: userProfile.uid,
+        name: {
+          en: cropNameEn.trim(),
+          te: cropNameTe.trim() || cropNameEn.trim(),
+        },
+        variety: {
+          en: variety.trim() || 'Farm Fresh Lot',
+          te: variety.trim() || 'తాజా పంట',
+        },
+        category,
+        pricePerKg: numericPrice,
+        mandiRetailPricePerKg: Math.round(numericPrice * 1.28),
+        unitLabel: { en: 'kg', te: 'కిలో' },
+        minOrderKg: numericMin,
+        availableKg: numericStock,
+        farmerName: {
+          en: farmerName.trim() || userProfile.displayName,
+          te: farmerName.trim() || userProfile.displayName,
+        },
+        farmerPhone: phone.trim(),
+        district: { en: district.trim() || 'Guntur', te: district.trim() || 'గుంటూరు' },
+        village: { en: village.trim() || 'Local Farm', te: village.trim() || 'గ్రామ పొలం' },
+        harvestedLabel: { en: 'Listed Today', te: 'ఈ రోజు నమోదైనది' },
+        grade,
+        description: {
+          en:
+            description.trim() ||
+            'Direct farm-gate harvest lot ready for regional dispatch or hub collection.',
+          te:
+            description.trim() ||
+            'నేరుగా పొలం నుండి రవాణా లేదా మండి హబ్ పికప్‌కు సిద్ధంగా ఉన్న పంట.',
+        },
+        imageUrl: CATEGORY_DEFAULT_IMAGE[category],
+        isUserListing: true,
+      };
 
-    onCreateListing(newLot);
-    setCropNameEn('');
-    setCropNameTe('');
-    setVariety('');
-    setDescription('');
-    setPublishedBanner(true);
-    window.setTimeout(() => setPublishedBanner(false), 4500);
+      await onCreateListing(newLot);
+      setCropNameEn('');
+      setCropNameTe('');
+      setVariety('');
+      setDescription('');
+      setPublishedBanner(true);
+      window.setTimeout(() => setPublishedBanner(false), 4500);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -117,7 +165,7 @@ export function SellHarvestView({
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
@@ -126,6 +174,8 @@ export function SellHarvestView({
               <input
                 type="text"
                 required
+                minLength={2}
+                maxLength={80}
                 value={cropNameEn}
                 onChange={(e) => setCropNameEn(e.target.value)}
                 placeholder="e.g. Organic Green Chilies"
@@ -139,6 +189,7 @@ export function SellHarvestView({
               </span>
               <input
                 type="text"
+                maxLength={80}
                 value={cropNameTe}
                 onChange={(e) => setCropNameTe(e.target.value)}
                 placeholder="ఉదా. సేంద్రీయ పచ్చి మిర్చి"
@@ -185,6 +236,7 @@ export function SellHarvestView({
               </span>
               <input
                 type="text"
+                maxLength={80}
                 value={variety}
                 onChange={(e) => setVariety(e.target.value)}
                 placeholder="e.g. G4 Sannam"
@@ -214,6 +266,7 @@ export function SellHarvestView({
               <input
                 type="number"
                 min={1}
+                max={100000}
                 required
                 value={pricePerKg}
                 onChange={(e) => setPricePerKg(e.target.value)}
@@ -228,6 +281,7 @@ export function SellHarvestView({
               <input
                 type="number"
                 min={1}
+                max={1000000}
                 required
                 value={availableKg}
                 onChange={(e) => setAvailableKg(e.target.value)}
@@ -242,6 +296,7 @@ export function SellHarvestView({
               <input
                 type="number"
                 min={1}
+                max={10000}
                 value={minOrderKg}
                 onChange={(e) => setMinOrderKg(e.target.value)}
                 className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono tabular-nums text-sm focus:outline-2 focus:outline-light-primary"
@@ -257,6 +312,8 @@ export function SellHarvestView({
               <input
                 type="text"
                 required
+                minLength={2}
+                maxLength={80}
                 value={farmerName}
                 onChange={(e) => setFarmerName(e.target.value)}
                 placeholder="e.g. Koteswara Rao"
@@ -266,11 +323,11 @@ export function SellHarvestView({
 
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                {t.phoneLabel} *
+                {t.phoneLabel}
               </span>
               <input
                 type="tel"
-                required
+                maxLength={24}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+91 98480 12345"
@@ -287,6 +344,8 @@ export function SellHarvestView({
               <input
                 type="text"
                 required
+                minLength={2}
+                maxLength={60}
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
                 placeholder="e.g. Guntur"
@@ -301,6 +360,8 @@ export function SellHarvestView({
               <input
                 type="text"
                 required
+                minLength={2}
+                maxLength={60}
                 value={village}
                 onChange={(e) => setVillage(e.target.value)}
                 placeholder="e.g. Tenali"
@@ -315,6 +376,7 @@ export function SellHarvestView({
             </span>
             <textarea
               rows={3}
+              maxLength={500}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Harvest time, moisture level, crate packaging..."
@@ -324,7 +386,8 @@ export function SellHarvestView({
 
           <button
             type="submit"
-            className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
+            disabled={submitting}
+            className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
           >
             {t.publishListing}
           </button>
@@ -366,7 +429,7 @@ export function SellHarvestView({
                   </div>
                   <button
                     type="button"
-                    onClick={() => onRemoveListing(lot.id)}
+                    onClick={() => void onRemoveListing(lot.id)}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-light-error dark:text-dark-error hover:underline pt-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />

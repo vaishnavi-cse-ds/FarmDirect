@@ -1,0 +1,319 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Entity Validators
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'role',
+          'preferredLang',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'role',
+          'phone',
+          'district',
+          'village',
+          'preferredLang',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == request.auth.uid && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.role is string && data.role in ['buyer', 'farmer'] &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 24)) &&
+        (!('district' in data) || (data.district is string && data.district.size() <= 60)) &&
+        (!('village' in data) || (data.village is string && data.village.size() <= 60)) &&
+        data.preferredLang is string && data.preferredLang in ['en', 'te'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProduceLot(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'nameEn',
+          'nameTe',
+          'varietyEn',
+          'varietyTe',
+          'category',
+          'grade',
+          'pricePerKg',
+          'mandiRetailPricePerKg',
+          'minOrderKg',
+          'availableKg',
+          'farmerName',
+          'district',
+          'village',
+          'description',
+          'imageUrl',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'nameEn',
+          'nameTe',
+          'varietyEn',
+          'varietyTe',
+          'category',
+          'grade',
+          'pricePerKg',
+          'mandiRetailPricePerKg',
+          'minOrderKg',
+          'availableKg',
+          'farmerName',
+          'district',
+          'village',
+          'description',
+          'imageUrl',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 80 &&
+        data.nameTe is string && data.nameTe.size() >= 1 && data.nameTe.size() <= 80 &&
+        data.varietyEn is string && data.varietyEn.size() >= 1 && data.varietyEn.size() <= 80 &&
+        data.varietyTe is string && data.varietyTe.size() >= 1 && data.varietyTe.size() <= 80 &&
+        data.category is string && data.category in ['vegetables', 'fruits', 'grains', 'spices'] &&
+        data.grade is string && data.grade in ['Grade A', 'Organic', 'Export Quality'] &&
+        data.pricePerKg is number && data.pricePerKg >= 1 && data.pricePerKg <= 100000 &&
+        data.mandiRetailPricePerKg is number && data.mandiRetailPricePerKg >= 1 && data.mandiRetailPricePerKg <= 150000 &&
+        data.minOrderKg is number && data.minOrderKg >= 1 && data.minOrderKg <= 10000 &&
+        data.availableKg is number && data.availableKg >= 0 && data.availableKg <= 1000000 &&
+        data.farmerName is string && data.farmerName.size() >= 2 && data.farmerName.size() <= 80 &&
+        data.district is string && data.district.size() >= 2 && data.district.size() <= 60 &&
+        data.village is string && data.village.size() >= 2 && data.village.size() <= 60 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 300 &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'buyerId',
+          'orderCode',
+          'buyerName',
+          'buyerPhone',
+          'deliveryAddress',
+          'paymentMethod',
+          'fulfillmentMode',
+          'items',
+          'subtotal',
+          'logisticsFee',
+          'total',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'buyerId',
+          'orderCode',
+          'buyerName',
+          'buyerPhone',
+          'deliveryAddress',
+          'paymentMethod',
+          'fulfillmentMode',
+          'items',
+          'subtotal',
+          'logisticsFee',
+          'total',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.buyerId is string && data.buyerId == request.auth.uid && isValidId(data.buyerId) &&
+        data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 32 &&
+        data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 80 &&
+        data.buyerPhone is string && data.buyerPhone.size() >= 5 && data.buyerPhone.size() <= 24 &&
+        data.deliveryAddress is string && data.deliveryAddress.size() >= 3 && data.deliveryAddress.size() <= 200 &&
+        data.paymentMethod is string && data.paymentMethod in ['upi', 'cod'] &&
+        data.fulfillmentMode is string && data.fulfillmentMode in ['delivery', 'hub'] &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 20 &&
+        data.items[0] is map && data.items[0].produceId is string && data.items[0].produceId.size() <= 128 &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000000 &&
+        data.logisticsFee is number && data.logisticsFee >= 0 && data.logisticsFee <= 100000 &&
+        data.total is number && data.total >= 0 && data.total <= 100000000 &&
+        data.status is string && data.status in ['placed', 'packed', 'transit', 'delivered'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderTransition() {
+      return (existing().status == 'placed' && incoming().status == 'packed') ||
+        (existing().status == 'packed' && incoming().status == 'transit') ||
+        (existing().status == 'transit' && incoming().status == 'delivered');
+    }
+
+    function isValidPriceAlert(data) {
+      return data.keys().hasAll([
+          'userId',
+          'mandiRateId',
+          'targetPriceQuintal',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'mandiRateId',
+          'targetPriceQuintal',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.userId is string && data.userId == request.auth.uid && isValidId(data.userId) &&
+        data.mandiRateId is string && isValidId(data.mandiRateId) &&
+        data.targetPriceQuintal is number && data.targetPriceQuintal >= 100 && data.targetPriceQuintal <= 500000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 1. User Profiles (Strict PII Isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'role',
+          'phone',
+          'district',
+          'village',
+          'preferredLang',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 2. Produce Lots (Public active catalog, owner-only mutations)
+    match /produceLots/{lotId} {
+      allow get: if isValidId(lotId) && (
+        resource.data.isActive == true ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid)
+      );
+      allow list: if resource.data.isActive == true ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(lotId) &&
+        isValidProduceLot(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(lotId) &&
+        isValidProduceLot(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'pricePerKg',
+          'availableKg',
+          'isActive',
+          'description',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() &&
+        isValidId(lotId) &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    // 3. Orders (Private to buyerId, step-wise forward transitions, locked on 'delivered')
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && resource.data.buyerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.buyerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().status == 'placed' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        existing().buyerId == request.auth.uid &&
+        existing().status != 'delivered' &&
+        isValidOrderTransition() &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 4. Price Alerts (Private to userId)
+    match /priceAlerts/{alertId} {
+      allow get: if isValidId(alertId) && isSignedIn() && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(alertId) &&
+        isValidPriceAlert(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(alertId) &&
+        isValidPriceAlert(incoming()) &&
+        existing().userId == request.auth.uid &&
+        incoming().userId == existing().userId &&
+        incoming().mandiRateId == existing().mandiRateId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['targetPriceQuintal', 'updatedAt']);
+      allow delete: if isVerifiedUser() &&
+        isValidId(alertId) &&
+        existing().userId == request.auth.uid;
+    }
+  }
+}

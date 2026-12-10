@@ -12,7 +12,35 @@ interface TranslationBundle {
   navMandi: string;
   navSell: string;
   navOrders: string;
+  navLogin: string;
+  navAccount: string;
   basket: string;
+  loginTitle: string;
+  loginSubtitle: string;
+  chooseRoleLabel: string;
+  roleBuyer: string;
+  roleBuyerDesc: string;
+  roleFarmer: string;
+  roleFarmerDesc: string;
+  continueWithGoogle: string;
+  signingIn: string;
+  continueAsGuest: string;
+  loginHighlight1: string;
+  loginHighlight2: string;
+  loginHighlight3: string;
+  loginPopupBlocked: string;
+  accountTitle: string;
+  accountSubtitle: string;
+  accountEmailLabel: string;
+  accountRoleLabel: string;
+  displayNameLabel: string;
+  saveProfile: string;
+  profileSaved: string;
+  signOut: string;
+  signInRequiredTitle: string;
+  signInRequiredSellDesc: string;
+  signInRequiredOrderDesc: string;
+  signInNow: string;
   heroEyebrow: string;
   heroTitle: string;
   heroSubtitle: string;
@@ -123,7 +151,38 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     navMandi: 'Mandi Rates',
     navSell: 'Sell Harvest',
     navOrders: 'Orders',
+    navLogin: 'Login',
+    navAccount: 'Account',
     basket: 'Basket',
+    loginTitle: 'Sign in to FarmDirect',
+    loginSubtitle:
+      'Access your regional grower listings, live mandi alerts, and direct farm-gate orders from any device.',
+    chooseRoleLabel: 'Select how you trade on FarmDirect',
+    roleBuyer: 'Buyer / Wholesaler',
+    roleBuyerDesc: 'Source Grade A produce at farm-gate rates',
+    roleFarmer: 'Farmer / FPO',
+    roleFarmerDesc: 'Publish harvest lots directly to buyers',
+    continueWithGoogle: 'Continue with Google',
+    signingIn: 'Signing in...',
+    continueAsGuest: 'Browse Marketplace as Guest',
+    loginHighlight1: 'Zero middleman fees with direct farm-gate pricing',
+    loginHighlight2: 'Daily APMC mandi rate benchmarks & price alerts',
+    loginHighlight3: 'Full English and తెలుగు bilingual trade flow',
+    loginPopupBlocked: 'Sign-in was cancelled or blocked by the browser. Please allow popups and try again.',
+    accountTitle: 'Your FarmDirect Account',
+    accountSubtitle: 'Manage your grower or buyer profile details synced with your account.',
+    accountEmailLabel: 'Verified Google Email',
+    accountRoleLabel: 'Account Role',
+    displayNameLabel: 'Full Name / FPO Name',
+    saveProfile: 'Save Profile',
+    profileSaved: 'Profile details saved to your account.',
+    signOut: 'Sign Out',
+    signInRequiredTitle: 'Sign in to continue',
+    signInRequiredSellDesc:
+      'Sign in with Google on the Login page as a Farmer or Buyer to publish and manage live harvest listings.',
+    signInRequiredOrderDesc:
+      'Sign in with Google to place direct farm-gate orders and save your receipts to your account.',
+    signInNow: 'Go to Login Page',
     heroEyebrow: 'Direct Farm-Gate Harvests · Andhra & Telangana',
     heroTitle: 'Fresh harvests straight from regional farms',
     heroSubtitle:
@@ -249,7 +308,38 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     navMandi: 'మండి ధరలు',
     navSell: 'పంట అమ్మకం',
     navOrders: 'ఆర్డర్లు',
+    navLogin: 'లాగిన్',
+    navAccount: 'ఖాతా',
     basket: 'బుట్ట',
+    loginTitle: 'ఫార్మ్‌డైరెక్ట్‌లో సైన్ ఇన్ చేయండి',
+    loginSubtitle:
+      'మీ పొలం పంటలు, మండి ధర అలర్ట్లు మరియు ఆర్డర్లను ఎక్కడి నుండైనా నిర్వహించడానికి సైన్ ఇన్ చేయండి.',
+    chooseRoleLabel: 'మీ పాత్రను ఎంచుకోండి',
+    roleBuyer: 'కొనుగోలుదారు / వ్యాపారి',
+    roleBuyerDesc: 'పొలం ధరలకే నాణ్యమైన పంటలు కొనండి',
+    roleFarmer: 'రైతు / రైతు సంఘం (FPO)',
+    roleFarmerDesc: 'మీ పంటను కొనుగోలుదారులకు నేరుగా అమ్మండి',
+    continueWithGoogle: 'Google తో కొనసాగండి',
+    signingIn: 'సైన్ ఇన్ అవుతోంది...',
+    continueAsGuest: 'అతిథిగా మార్కెట్ చూడండి',
+    loginHighlight1: 'మధ్యవర్తులు లేకుండా నేరుగా పొలం ధరలు',
+    loginHighlight2: 'రోజువారీ APMC మండి ధరలు & అలర్ట్లు',
+    loginHighlight3: 'పూర్తి ఇంగ్లీష్ మరియు తెలుగు భాషా సౌకర్యం',
+    loginPopupBlocked: 'సైన్-ఇన్ రద్దు చేయబడింది లేదా బ్రౌజర్ బ్లాక్ చేసింది. దయచేసి మళ్లీ ప్రయత్నించండి.',
+    accountTitle: 'మీ ఫార్మ్‌డైరెక్ట్ ఖాతా',
+    accountSubtitle: 'మీ ఖాతాలో సేవ్ చేసిన రైతు లేదా కొనుగోలుదారు వివరాలను నవీకరించండి.',
+    accountEmailLabel: 'ధృవీకరించబడిన Google ఇమెయిల్',
+    accountRoleLabel: 'ఖాతా పాత్ర',
+    displayNameLabel: 'పూర్తి పేరు / FPO పేరు',
+    saveProfile: 'వివరాలు సేవ్ చేయండి',
+    profileSaved: 'మీ ఖాతా వివరాలు సేవ్ చేయబడ్డాయి.',
+    signOut: 'సైన్ అవుట్',
+    signInRequiredTitle: 'కొనసాగడానికి సైన్ ఇన్ చేయండి',
+    signInRequiredSellDesc:
+      'కొత్త పంటలను మార్కెట్‌లో నమోదు చేయడానికి దయచేసి లాగిన్ పేజీలో Google తో సైన్ ఇన్ చేయండి.',
+    signInRequiredOrderDesc:
+      'ఆర్డర్లు చేయడానికి మరియు మీ రసీదులను భద్రపరచడానికి దయచేసి Google తో సైన్ ఇన్ చేయండి.',
+    signInNow: 'లాగిన్ పేజీకి వెళ్ళండి',
     heroEyebrow: 'నేరుగా పొలం నుండి · ఆంధ్ర & తెలంగాణ',
     heroTitle: 'ప్రాంతీయ పొలాల నుండి నేరుగా తాజా పంటలు',
     heroSubtitle:

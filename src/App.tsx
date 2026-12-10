@@ -1,14 +1,30 @@
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { Moon, Sun } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CartDrawer } from './components/CartDrawer';
 import { Header } from './components/Header';
+import { LoginPage } from './components/LoginPage';
 import { MandiRatesView } from './components/MandiRatesView';
 import { MarketplaceView } from './components/MarketplaceView';
 import { OrdersView } from './components/OrdersView';
 import { SellHarvestView } from './components/SellHarvestView';
 import { SplashScreen } from './components/SplashScreen';
-import { INITIAL_MANDI_RATES, INITIAL_ORDERS, INITIAL_PRODUCE } from './data/initialData';
+import { INITIAL_MANDI_RATES, INITIAL_PRODUCE } from './data/initialData';
 import { TRANSLATIONS } from './data/translations';
+import { auth, googleProvider } from './lib/firebase';
+import {
+  advanceOrderStatusInDb,
+  createOrderInDb,
+  createProduceLot,
+  deletePriceAlertInDb,
+  deleteProduceLot,
+  fetchActiveProduceLots,
+  fetchUserOrders,
+  fetchUserPriceAlerts,
+  loadOrCreateUserProfile,
+  saveUserProfile,
+  upsertPriceAlertInDb,
+} from './lib/firestoreService';
 import type {
   ActiveTab,
   CartItem,
@@ -17,6 +33,8 @@ import type {
   OrderStatus,
   PriceAlert,
   ProduceItem,
+  UserProfile,
+  UserRole,
 } from './types/farmdirect';
 
 function readStored<T>(key: string, fallback: T): T {
@@ -31,16 +49,21 @@ function readStored<T>(key: string, fallback: T): T {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [guestMode, setGuestMode] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [selectedRole, setSelectedRole] = useState<UserRole>('buyer');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
   const [lang, setLang] = useState<Language>(() => readStored<Language>('fd_lang', 'en'));
   const [isDark, setIsDark] = useState<boolean>(() => readStored<boolean>('fd_dark', false));
   const [activeTab, setActiveTab] = useState<ActiveTab>('marketplace');
-  const [userListings, setUserListings] = useState<ProduceItem[]>(() =>
-    readStored<ProduceItem[]>('fd_user_listings', []),
-  );
+
+  const [cloudListings, setCloudListings] = useState<ProduceItem[]>([]);
   const [cart, setCart] = useState<CartItem[]>(() => readStored<CartItem[]>('fd_cart', []));
-  const [orders, setOrders] = useState<OrderRecord[]>(() =>
-    readStored<OrderRecord[]>('fd_orders', INITIAL_ORDERS),
-  );
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [alerts, setAlerts] = useState<PriceAlert[]>(() =>
     readStored<PriceAlert[]>('fd_alerts', []),
   );
@@ -64,22 +87,73 @@ export default function App() {
   }, [isDark]);
 
   useEffect(() => {
-    window.localStorage.setItem('fd_user_listings', JSON.stringify(userListings));
-  }, [userListings]);
-
-  useEffect(() => {
     window.localStorage.setItem('fd_cart', JSON.stringify(cart));
   }, [cart]);
-
-  useEffect(() => {
-    window.localStorage.setItem('fd_orders', JSON.stringify(orders));
-  }, [orders]);
 
   useEffect(() => {
     window.localStorage.setItem('fd_alerts', JSON.stringify(alerts));
   }, [alerts]);
 
-  const allProduce = useMemo(() => [...userListings, ...INITIAL_PRODUCE], [userListings]);
+  // Subscribe to Firebase Auth state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setAuthReady(true);
+      if (!user) {
+        setUserProfile(null);
+        setOrders([]);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  // Load active marketplace produce lots from Firestore once auth initializes
+  useEffect(() => {
+    if (!authReady) return;
+    let active = true;
+    void fetchActiveProduceLots()
+      .then((lots) => {
+        if (active) setCloudListings(lots);
+      })
+      .catch((err) => {
+        console.error('Failed to load produce lots:', err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authReady]);
+
+  // Hydrate authenticated user's profile, orders, and price alerts
+  useEffect(() => {
+    if (!authReady || !firebaseUser) return;
+    let active = true;
+    void (async () => {
+      const profile = await loadOrCreateUserProfile(firebaseUser, selectedRole, lang);
+      if (!active) return;
+      setUserProfile(profile);
+      setGuestMode(false);
+
+      const [userOrders, userAlerts] = await Promise.all([
+        fetchUserOrders(firebaseUser.uid),
+        fetchUserPriceAlerts(firebaseUser.uid),
+      ]);
+      if (!active) return;
+      setOrders(userOrders);
+      if (userAlerts.length > 0) {
+        setAlerts(userAlerts);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [authReady, firebaseUser]);
+
+  const allProduce = useMemo(() => [...cloudListings, ...INITIAL_PRODUCE], [cloudListings]);
+
+  const userOwnedListings = useMemo(() => {
+    if (!userProfile) return [];
+    return cloudListings.filter((lot) => lot.ownerId === userProfile.uid);
+  }, [cloudListings, userProfile]);
 
   const produceMap = useMemo(() => {
     const map: Record<string, ProduceItem> = {};
@@ -96,6 +170,42 @@ export default function App() {
     });
     return map;
   }, [cart]);
+
+  const handleGoogleSignIn = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      setActiveTab((prev) => (prev === 'account' ? 'marketplace' : prev));
+    } catch {
+      setAuthError(t.loginPopupBlocked);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setAuthBusy(true);
+    try {
+      await signOut(auth);
+      setGuestMode(false);
+      setActiveTab('marketplace');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSaveProfile = async (updates: {
+    displayName: string;
+    role: UserRole;
+    phone: string;
+    district: string;
+    village: string;
+  }) => {
+    if (!userProfile) return;
+    await saveUserProfile(userProfile.uid, { ...updates, preferredLang: lang });
+    setUserProfile({ ...userProfile, ...updates, preferredLang: lang });
+  };
 
   const handleAddToCart = (produceId: string, qtyKg: number) => {
     setCart((prev) => {
@@ -122,8 +232,10 @@ export default function App() {
     });
   };
 
-  const handlePlaceOrder = (order: OrderRecord) => {
-    setOrders((prev) => [order, ...prev]);
+  const handlePlaceOrder = async (order: OrderRecord) => {
+    if (!userProfile) return;
+    const saved = await createOrderInDb(order, userProfile.uid);
+    setOrders((prev) => [saved, ...prev]);
     setCart([]);
     setIsCartOpen(false);
     setActiveTab('orders');
@@ -131,24 +243,28 @@ export default function App() {
     window.setTimeout(() => setToastMessage(null), 4000);
   };
 
-  const handleAdvanceOrderStatus = (orderId: string) => {
+  const handleAdvanceOrderStatus = async (orderId: string) => {
     const sequence: OrderStatus[] = ['placed', 'packed', 'transit', 'delivered'];
+    const target = orders.find((o) => o.id === orderId);
+    if (!target) return;
+    const idx = sequence.indexOf(target.status);
+    if (idx === -1 || idx >= sequence.length - 1) return;
+    const nextStatus = sequence[idx + 1];
+    await advanceOrderStatusInDb(orderId, nextStatus);
     setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-        const idx = sequence.indexOf(o.status);
-        const nextStatus = sequence[Math.min(sequence.length - 1, idx + 1)];
-        return { ...o, status: nextStatus };
-      }),
+      prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)),
     );
   };
 
-  const handleCreateListing = (item: ProduceItem) => {
-    setUserListings((prev) => [item, ...prev]);
+  const handleCreateListing = async (item: ProduceItem) => {
+    if (!userProfile) return;
+    const saved = await createProduceLot(item, userProfile.uid);
+    setCloudListings((prev) => [saved, ...prev]);
   };
 
-  const handleRemoveListing = (id: string) => {
-    setUserListings((prev) => prev.filter((x) => x.id !== id));
+  const handleRemoveListing = async (id: string) => {
+    await deleteProduceLot(id);
+    setCloudListings((prev) => prev.filter((x) => x.id !== id));
     setCart((prev) => prev.filter((c) => c.produceId !== id));
   };
 
@@ -157,10 +273,16 @@ export default function App() {
       ...prev.filter((a) => a.mandiRateId !== mandiRateId),
       { mandiRateId, targetPriceQuintal },
     ]);
+    if (userProfile) {
+      void upsertPriceAlertInDb(userProfile.uid, mandiRateId, targetPriceQuintal);
+    }
   };
 
   const handleRemoveAlert = (mandiRateId: string) => {
     setAlerts((prev) => prev.filter((a) => a.mandiRateId !== mandiRateId));
+    if (userProfile) {
+      void deletePriceAlertInDb(userProfile.uid, mandiRateId);
+    }
   };
 
   if (showSplash) {
@@ -173,6 +295,29 @@ export default function App() {
     );
   }
 
+  // Dedicated Login Page Gate right after Splash Screen when not signed in and not browsing as guest
+  if (authReady && !firebaseUser && !guestMode) {
+    return (
+      <LoginPage
+        standalone
+        lang={lang}
+        onChangeLang={setLang}
+        userProfile={null}
+        selectedRole={selectedRole}
+        onSelectRole={setSelectedRole}
+        onGoogleSignIn={handleGoogleSignIn}
+        onContinueAsGuest={() => {
+          setGuestMode(true);
+          setActiveTab('marketplace');
+        }}
+        onSaveProfile={handleSaveProfile}
+        onSignOut={handleSignOut}
+        authBusy={authBusy}
+        authError={authError}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface pb-16 md:pb-0">
       <Header
@@ -181,12 +326,15 @@ export default function App() {
         onSelectTab={setActiveTab}
         cartCount={cart.length}
         onOpenCart={() => setIsCartOpen(true)}
+        isSignedIn={Boolean(userProfile)}
       />
 
-      {/* Workspace Utility Bar (Language & Theme controls kept outside the 3-zone header) */}
+      {/* Workspace Utility Bar */}
       <div className="max-w-7xl w-full mx-auto px-4 md:px-6 pt-4 flex items-center justify-between gap-4">
         <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-          {t.tagline}
+          {userProfile
+            ? `${userProfile.displayName} · ${userProfile.role === 'farmer' ? t.roleFarmer : t.roleBuyer}`
+            : t.tagline}
         </p>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -266,7 +414,9 @@ export default function App() {
           <SellHarvestView
             lang={lang}
             mandiRates={INITIAL_MANDI_RATES}
-            userListings={userListings}
+            userListings={userOwnedListings}
+            userProfile={userProfile}
+            onGoToLogin={() => setActiveTab('account')}
             onCreateListing={handleCreateListing}
             onRemoveListing={handleRemoveListing}
           />
@@ -276,8 +426,25 @@ export default function App() {
           <OrdersView
             lang={lang}
             orders={orders}
+            userProfile={userProfile}
+            onGoToLogin={() => setActiveTab('account')}
             onAdvanceOrderStatus={handleAdvanceOrderStatus}
             onBrowseMarket={() => setActiveTab('marketplace')}
+          />
+        ) : null}
+
+        {activeTab === 'account' ? (
+          <LoginPage
+            lang={lang}
+            onChangeLang={setLang}
+            userProfile={userProfile}
+            selectedRole={selectedRole}
+            onSelectRole={setSelectedRole}
+            onGoogleSignIn={handleGoogleSignIn}
+            onSaveProfile={handleSaveProfile}
+            onSignOut={handleSignOut}
+            authBusy={authBusy}
+            authError={authError}
           />
         ) : null}
       </main>
@@ -302,6 +469,8 @@ export default function App() {
         lang={lang}
         cart={cart}
         produceMap={produceMap}
+        userProfile={userProfile}
+        onGoToLogin={() => setActiveTab('account')}
         onUpdateQty={handleUpdateCartQty}
         onPlaceOrder={handlePlaceOrder}
       />

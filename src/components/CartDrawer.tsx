@@ -1,7 +1,7 @@
-import { Minus, Plus, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { LogIn, Minus, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { TRANSLATIONS } from '../data/translations';
-import type { CartItem, Language, OrderRecord, ProduceItem } from '../types/farmdirect';
+import type { CartItem, Language, OrderRecord, ProduceItem, UserProfile } from '../types/farmdirect';
 import { ProduceImage } from './ProduceImage';
 
 interface CartDrawerProps {
@@ -10,8 +10,10 @@ interface CartDrawerProps {
   lang: Language;
   cart: CartItem[];
   produceMap: Record<string, ProduceItem>;
+  userProfile: UserProfile | null;
+  onGoToLogin: () => void;
   onUpdateQty: (produceId: string, qtyKg: number) => void;
-  onPlaceOrder: (order: OrderRecord) => void;
+  onPlaceOrder: (order: OrderRecord) => Promise<void>;
 }
 
 export function CartDrawer({
@@ -20,15 +22,25 @@ export function CartDrawer({
   lang,
   cart,
   produceMap,
+  userProfile,
+  onGoToLogin,
   onUpdateQty,
   onPlaceOrder,
 }: CartDrawerProps) {
   const t = TRANSLATIONS[lang];
-  const [buyerName, setBuyerName] = useState('');
-  const [buyerPhone, setBuyerPhone] = useState('');
+  const [buyerName, setBuyerName] = useState(userProfile?.displayName || '');
+  const [buyerPhone, setBuyerPhone] = useState(userProfile?.phone || '');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'cod'>('upi');
   const [fulfillmentMode, setFulfillmentMode] = useState<'delivery' | 'hub'>('delivery');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (userProfile) {
+      setBuyerName((prev) => prev || userProfile.displayName || '');
+      setBuyerPhone((prev) => prev || userProfile.phone || '');
+    }
+  }, [userProfile]);
 
   if (!isOpen) return null;
 
@@ -45,36 +57,39 @@ export function CartDrawer({
     resolvedItems.length === 0 || fulfillmentMode === 'hub' || subtotal >= 1500 ? 0 : 90;
   const total = subtotal + logisticsFee;
 
-  const handleCheckout = (e: React.FormEvent) => {
+  const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (resolvedItems.length === 0) return;
+    if (resolvedItems.length === 0 || !userProfile) return;
 
-    const order: OrderRecord = {
-      id: `FD-2026-${Math.floor(1050 + Math.random() * 8900)}`,
-      createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      buyerName: buyerName.trim(),
-      buyerPhone: buyerPhone.trim(),
-      deliveryAddress: deliveryAddress.trim(),
-      paymentMethod,
-      fulfillmentMode,
-      items: resolvedItems.map(({ item, quantityKg, lineTotal }) => ({
-        produceId: item.id,
-        name: item.name,
-        farmerName: item.farmerName,
-        pricePerKg: item.pricePerKg,
-        quantityKg,
-        lineTotal,
-      })),
-      subtotal,
-      logisticsFee,
-      total,
-      status: 'placed',
-    };
+    setSubmitting(true);
+    try {
+      const order: OrderRecord = {
+        id: `FD-2026-${Math.floor(1050 + Math.random() * 8900)}`,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        buyerName: buyerName.trim(),
+        buyerPhone: buyerPhone.trim(),
+        deliveryAddress: deliveryAddress.trim(),
+        paymentMethod,
+        fulfillmentMode,
+        items: resolvedItems.map(({ item, quantityKg, lineTotal }) => ({
+          produceId: item.id,
+          name: item.name,
+          farmerName: item.farmerName,
+          pricePerKg: item.pricePerKg,
+          quantityKg,
+          lineTotal,
+        })),
+        subtotal,
+        logisticsFee,
+        total,
+        status: 'placed',
+      };
 
-    onPlaceOrder(order);
-    setBuyerName('');
-    setBuyerPhone('');
-    setDeliveryAddress('');
+      await onPlaceOrder(order);
+      setDeliveryAddress('');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -212,111 +227,136 @@ export function CartDrawer({
                 </div>
               </div>
 
-              {/* Direct Checkout Form */}
-              <form id="checkout-form" onSubmit={handleCheckout} className="space-y-3.5">
-                <label className="block space-y-1">
-                  <span className="text-xs font-semibold">{t.buyerNameLabel} *</span>
-                  <input
-                    type="text"
-                    required
-                    value={buyerName}
-                    onChange={(e) => setBuyerName(e.target.value)}
-                    placeholder="e.g. Sri Sai Supermarket"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-sm focus:outline-2 focus:outline-light-primary"
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-xs font-semibold">{t.phoneLabel} *</span>
-                  <input
-                    type="tel"
-                    required
-                    value={buyerPhone}
-                    onChange={(e) => setBuyerPhone(e.target.value)}
-                    placeholder="+91 98480 00000"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-sm focus:outline-2 focus:outline-light-primary"
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-xs font-semibold">{t.deliveryAddressLabel} *</span>
-                  <input
-                    type="text"
-                    required
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="Street, Mandal / City, PIN"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-sm focus:outline-2 focus:outline-light-primary"
-                  />
-                </label>
-
-                <div className="space-y-1.5">
-                  <span className="text-xs font-semibold block">{t.fulfillmentLabel}</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setFulfillmentMode('delivery')}
-                      className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        fulfillmentMode === 'delivery'
-                          ? 'border-light-primary dark:border-dark-primary bg-light-surface-variant/60 dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary'
-                          : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                      }`}
-                    >
-                      {t.fulfillmentDelivery}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFulfillmentMode('hub')}
-                      className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        fulfillmentMode === 'hub'
-                          ? 'border-light-primary dark:border-dark-primary bg-light-surface-variant/60 dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary'
-                          : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                      }`}
-                    >
-                      {t.fulfillmentHub}
-                    </button>
-                  </div>
+              {!userProfile ? (
+                <div className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-4 space-y-3 text-center">
+                  <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {t.signInRequiredOrderDesc}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onGoToLogin();
+                    }}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <LogIn className="w-4 h-4" aria-hidden="true" />
+                    <span>{t.signInNow}</span>
+                  </button>
                 </div>
+              ) : (
+                <form id="checkout-form" onSubmit={(e) => void handleCheckout(e)} className="space-y-3.5">
+                  <label className="block space-y-1">
+                    <span className="text-xs font-semibold">{t.buyerNameLabel} *</span>
+                    <input
+                      type="text"
+                      required
+                      minLength={1}
+                      maxLength={80}
+                      value={buyerName}
+                      onChange={(e) => setBuyerName(e.target.value)}
+                      placeholder="e.g. Sri Sai Supermarket"
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-sm focus:outline-2 focus:outline-light-primary"
+                    />
+                  </label>
 
-                <div className="space-y-1.5">
-                  <span className="text-xs font-semibold block">{t.paymentMethodLabel}</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('upi')}
-                      className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        paymentMethod === 'upi'
-                          ? 'border-light-primary dark:border-dark-primary bg-light-surface-variant/60 dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary'
-                          : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                      }`}
-                    >
-                      {t.paymentUpi}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('cod')}
-                      className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        paymentMethod === 'cod'
-                          ? 'border-light-primary dark:border-dark-primary bg-light-surface-variant/60 dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary'
-                          : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                      }`}
-                    >
-                      {t.paymentCod}
-                    </button>
+                  <label className="block space-y-1">
+                    <span className="text-xs font-semibold">{t.phoneLabel} *</span>
+                    <input
+                      type="tel"
+                      required
+                      minLength={5}
+                      maxLength={24}
+                      value={buyerPhone}
+                      onChange={(e) => setBuyerPhone(e.target.value)}
+                      placeholder="+91 98480 00000"
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-sm focus:outline-2 focus:outline-light-primary"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-xs font-semibold">{t.deliveryAddressLabel} *</span>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={200}
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      placeholder="Street, Mandal / City, PIN"
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-sm focus:outline-2 focus:outline-light-primary"
+                    />
+                  </label>
+
+                  <div className="space-y-1.5">
+                    <span className="text-xs font-semibold block">{t.fulfillmentLabel}</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setFulfillmentMode('delivery')}
+                        className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                          fulfillmentMode === 'delivery'
+                            ? 'border-light-primary dark:border-dark-primary bg-light-surface-variant/60 dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary'
+                            : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                        }`}
+                      >
+                        {t.fulfillmentDelivery}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFulfillmentMode('hub')}
+                        className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                          fulfillmentMode === 'hub'
+                            ? 'border-light-primary dark:border-dark-primary bg-light-surface-variant/60 dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary'
+                            : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                        }`}
+                      >
+                        {t.fulfillmentHub}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </form>
+
+                  <div className="space-y-1.5">
+                    <span className="text-xs font-semibold block">{t.paymentMethodLabel}</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod('upi')}
+                        className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                          paymentMethod === 'upi'
+                            ? 'border-light-primary dark:border-dark-primary bg-light-surface-variant/60 dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary'
+                            : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                        }`}
+                      >
+                        {t.paymentUpi}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod('cod')}
+                        className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                          paymentMethod === 'cod'
+                            ? 'border-light-primary dark:border-dark-primary bg-light-surface-variant/60 dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary'
+                            : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                        }`}
+                      >
+                        {t.paymentCod}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
             </>
           )}
         </div>
 
         {/* Sticky Bottom Confirm Action */}
-        {resolvedItems.length > 0 ? (
+        {resolvedItems.length > 0 && userProfile ? (
           <div className="p-5 border-t border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container">
             <button
               type="submit"
               form="checkout-form"
-              className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
+              disabled={submitting}
+              className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
             >
               {t.placeOrder} · ₹{total.toLocaleString('en-IN')}
             </button>

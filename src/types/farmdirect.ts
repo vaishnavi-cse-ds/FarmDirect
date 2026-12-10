@@ -1,6 +1,8 @@
 export type Language = 'en' | 'te';
 
-export type ActiveTab = 'marketplace' | 'mandi' | 'sell' | 'orders';
+export type ActiveTab = 'marketplace' | 'mandi' | 'sell' | 'orders' | 'account';
+
+export type UserRole = 'buyer' | 'farmer';
 
 export type ProduceCategory = 'vegetables' | 'fruits' | 'grains' | 'spices';
 
@@ -11,8 +13,20 @@ export interface LocalizedText {
   te: string;
 }
 
+export interface UserProfile {
+  uid: string;
+  displayName: string;
+  email: string;
+  role: UserRole;
+  phone?: string;
+  district?: string;
+  village?: string;
+  preferredLang: Language;
+}
+
 export interface ProduceItem {
   id: string;
+  ownerId?: string;
   name: LocalizedText;
   variety: LocalizedText;
   category: ProduceCategory;
@@ -67,6 +81,7 @@ export interface OrderLineItem {
 
 export interface OrderRecord {
   id: string;
+  buyerId?: string;
   createdAt: string;
   buyerName: string;
   buyerPhone: string;
