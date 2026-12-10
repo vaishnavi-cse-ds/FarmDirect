@@ -1,0 +1,230 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FarmDirect — Splash Screen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6682cd6fc450236f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1B6E36',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'light-primary': '#11562A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2E6F40',
+        'light-on-primary-container': '#AAEFB4',
+        'light-secondary': '#904D00',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FE932C',
+        'light-on-secondary-container': '#663500',
+        'light-tertiary': '#7A3346',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#974A5D',
+        'light-on-tertiary-container': '#FFD4DB',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9F3',
+        'light-on-background': '#1B1C19',
+        'light-surface': '#FAF9F3',
+        'light-surface-dim': '#DBDAD4',
+        'light-surface-bright': '#FAF9F3',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F4EE',
+        'light-surface-container': '#EFEEE8',
+        'light-surface-container-high': '#E9E8E2',
+        'light-surface-container-highest': '#E3E3DD',
+        'light-on-surface': '#1B1C19',
+        'light-surface-variant': '#DCE5D9',
+        'light-on-surface-variant': '#404940',
+        'light-outline': '#70796F',
+        'light-outline-variant': '#C0C9BD',
+        'light-inverse-surface': '#30312D',
+        'light-inverse-on-surface': '#F2F1EB',
+        'light-inverse-primary': '#92D69D',
+        'dark-primary': '#92D69D',
+        'dark-on-primary': '#003917',
+        'dark-primary-container': '#2E6F40',
+        'dark-on-primary-container': '#AAEFB4',
+        'dark-secondary': '#FFB77D',
+        'dark-on-secondary': '#4D2600',
+        'dark-secondary-container': '#D97707',
+        'dark-on-secondary-container': '#3C1C00',
+        'dark-tertiary': '#FFB1C1',
+        'dark-on-tertiary': '#59192C',
+        'dark-tertiary-container': '#974A5D',
+        'dark-on-tertiary-container': '#FFD4DB',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121411',
+        'dark-on-background': '#E3E3DD',
+        'dark-surface': '#121411',
+        'dark-surface-dim': '#121411',
+        'dark-surface-bright': '#383A36',
+        'dark-surface-container-lowest': '#0D0F0C',
+        'dark-surface-container-low': '#1B1C19',
+        'dark-surface-container': '#1F201D',
+        'dark-surface-container-high': '#292A27',
+        'dark-surface-container-highest': '#343531',
+        'dark-on-surface': '#E3E3DD',
+        'dark-surface-variant': '#404940',
+        'dark-on-surface-variant': '#C0C9BD',
+        'dark-outline': '#8A9389',
+        'dark-outline-variant': '#404940',
+        'dark-inverse-surface': '#E3E3DD',
+        'dark-inverse-on-surface': '#30312D',
+        'dark-inverse-primary': '#296B3C',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+        'desktop-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&amp;family=Recursive:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;family=Noto+Sans+Telugu:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    body { font-family: "Recursive", "Noto Sans Telugu", sans-serif; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <main class="min-h-screen w-full max-w-[390px] mx-auto px-page-margin py-gutter-xl flex flex-col justify-between bg-light-surface">
+    <!-- Top Language Toggle -->
+    <header class="flex items-center justify-end">
+      <div role="group" aria-label="Language selector" class="inline-flex items-center gap-1 rounded-full border border-light-outline-variant bg-light-surface-container-low p-1">
+        <button type="button" id="btn-en" onclick="setLang(&#39;en&#39;)" class="rounded-full bg-light-primary px-3 py-1 text-light-on-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-md" class="font-label text-label-md">English</span>
+        </button>
+        <button type="button" id="btn-te" onclick="setLang(&#39;te&#39;)" class="rounded-full px-3 py-1 text-light-on-surface-variant transition-colors duration-state-change">
+          <span data-design-text-token="label-md" class="font-label text-label-md">తెలుగు</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Brand & Illustration Centerpiece -->
+    <section class="flex flex-col items-center text-center gap-gutter-lg my-auto py-gutter-xl">
+      <!-- FarmDirect Logo Mark -->
+      <div class="flex items-center gap-gutter-sm">
+        <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-light-primary text-light-on-primary">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">eco</span>
+        </div>
+        <div class="text-left">
+          <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-light-on-surface tracking-tight">FarmDirect</h1>
+        </div>
+      </div>
+
+      <!-- Tagline -->
+      <p id="tagline-text" data-design-text-token="title-md" class="font-title text-title-md text-light-primary max-w-[280px] text-balance">
+        Connecting Farmers Directly to Buyers
+      </p>
+
+      <!-- Agricultural-themed Illustration -->
+      <div class="w-full rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBxysOdGo9Fd-IDebiZOjj9tGnGsCTaVKOsrQ1aQXEV9EJ_w-DzHxmcOPQ2F7lQdcwBYJbouetVxIaI99Oyxg6jH1RJjS4ISHqxx15etXnq0vbMjvHp0XEXzTf7MWCV-B1Eky9rAC2isVvmhP9SlmWA3_CNx376Lsxhl6C1DY7WDhrbNhrl80MM4prOcLHxoedazlmzG6__Sz-mQaSCDrXTNncVb8e1SnvpHGvg1V3Jn8uI1fch3Mph-VzZuTAknvc" alt="Sunlit Indian farmland with a farmer carrying fresh harvest produce" class="w-full h-56 object-cover rounded-lg" data-stitch-original-src="58249d1bb8cba995===../../images/farmdirect_splash_hero.jpg">
+      </div>
+    </section>
+
+    <!-- Loading Indicator Footer -->
+    <footer class="flex flex-col items-center gap-gutter-md pb-gutter-lg">
+      <div class="w-48 h-1.5 rounded-full bg-light-surface-container-high overflow-hidden" role="progressbar" aria-label="Loading FarmDirect" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100">
+        <div class="h-full w-2/3 rounded-full bg-light-primary"></div>
+      </div>
+      <p id="loading-text" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+        Loading fresh mandi prices...
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    const copy = {
+      en: {
+        tagline: "Connecting Farmers Directly to Buyers",
+        loading: "Loading fresh mandi prices..."
+      },
+      te: {
+        tagline: "రైతులను కొనుగోలుదారులతో నేరుగా కలపడం",
+        loading: "తాజా మార్కెట్ ధరలు లోడ్ అవుతున్నాయి..."
+      }
+    };
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.getElementById('tagline-text').textContent = copy[lang].tagline;
+      document.getElementById('loading-text').textContent = copy[lang].loading;
+      const btnEn = document.getElementById('btn-en');
+      const btnTe = document.getElementById('btn-te');
+      if (lang === 'en') {
+        btnEn.className = "rounded-full bg-light-primary px-3 py-1 text-light-on-primary transition-colors duration-state-change";
+        btnTe.className = "rounded-full px-3 py-1 text-light-on-surface-variant transition-colors duration-state-change";
+      } else {
+        btnTe.className = "rounded-full bg-light-primary px-3 py-1 text-light-on-primary transition-colors duration-state-change";
+        btnEn.className = "rounded-full px-3 py-1 text-light-on-surface-variant transition-colors duration-state-change";
+      }
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,109 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-success: #1B6E36;
+  --color-on-success: #FFFFFF;
+  --color-warning: #B45309;
+  --color-on-warning: #FFFFFF;
+
+  --color-light-primary: #11562A;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #2E6F40;
+  --color-light-on-primary-container: #AAEFB4;
+  --color-light-secondary: #904D00;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #FE932C;
+  --color-light-on-secondary-container: #663500;
+  --color-light-tertiary: #7A3346;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+
+  --color-light-background: #FAF9F3;
+  --color-light-on-background: #1B1C19;
+  --color-light-surface: #FAF9F3;
+  --color-light-surface-dim: #DBDAD4;
+  --color-light-surface-bright: #FAF9F3;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F5F4EE;
+  --color-light-surface-container: #EFEEE8;
+  --color-light-surface-container-high: #E9E8E2;
+  --color-light-surface-container-highest: #E3E3DD;
+  --color-light-on-surface: #1B1C19;
+  --color-light-surface-variant: #DCE5D9;
+  --color-light-on-surface-variant: #404940;
+  --color-light-outline: #70796F;
+  --color-light-outline-variant: #C0C9BD;
+
+  --color-dark-primary: #92D69D;
+  --color-dark-on-primary: #003917;
+  --color-dark-primary-container: #2E6F40;
+  --color-dark-on-primary-container: #AAEFB4;
+  --color-dark-secondary: #FFB77D;
+  --color-dark-on-secondary: #4D2600;
+  --color-dark-background: #121411;
+  --color-dark-on-background: #E3E3DD;
+  --color-dark-surface: #121411;
+  --color-dark-surface-container-lowest: #0D0F0C;
+  --color-dark-surface-container-low: #1B1C19;
+  --color-dark-surface-container: #1F201D;
+  --color-dark-surface-container-high: #292A27;
+  --color-dark-surface-container-highest: #343531;
+  --color-dark-on-surface: #E3E3DD;
+  --color-dark-on-surface-variant: #C0C9BD;
+  --color-dark-outline: #8A9389;
+  --color-dark-outline-variant: #404940;
+
+  --font-display: "Fraunces", "Noto Sans Telugu", serif;
+  --font-headline: "Fraunces", "Noto Sans Telugu", serif;
+  --font-title: "Recursive", "Noto Sans Telugu", sans-serif;
+  --font-body: "Recursive", "Noto Sans Telugu", sans-serif;
+  --font-label: "Recursive", "Noto Sans Telugu", sans-serif;
+  --font-mono: "Source Code Pro", monospace;
+}
+
+@layer base {
+  html {
+    font-family: "Recursive", "Noto Sans Telugu", sans-serif;
+    background-color: #FAF9F3;
+    color: #1B1C19;
+  }
+
+  html.dark {
+    background-color: #121411;
+    color: #E3E3DD;
+  }
+
+  body {
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "FarmDirect",
+  "description": "Connecting Farmers Directly to Buyers — Fresh farm-gate produce marketplace and live mandi prices in English and Telugu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
